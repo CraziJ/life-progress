@@ -2,20 +2,17 @@
 
 // ===== CATEGORY CONFIG =====
 const CATEGORIES = {
-  milestone: { color: '#f59e0b', label: '里程碑' },
-  skill:     { color: '#10b981', label: '技能'   },
-  education: { color: '#60a5fa', label: '教育'   },
-  family:    { color: '#f472b6', label: '家庭'   },
-  travel:    { color: '#a78bfa', label: '旅行'   },
-  work:      { color: '#f97316', label: '工作'   },
-  default:   { color: '#6366f1', label: '其他'   },
+  milestone: { color: '#f59e0b', label: 'Milestone' },
+  skill:     { color: '#10b981', label: 'Skill'      },
+  education: { color: '#22d3ee', label: 'Education'  },
+  family:    { color: '#f472b6', label: 'Family'     },
+  travel:    { color: '#a78bfa', label: 'Travel'     },
+  work:      { color: '#f97316', label: 'Work'       },
+  default:   { color: '#6366f1', label: 'Other'      },
 };
 
 function categoryColor(cat) {
   return (CATEGORIES[cat] || CATEGORIES.default).color;
-}
-function categoryLabel(cat) {
-  return (CATEGORIES[cat] || CATEGORIES.default).label;
 }
 
 // ===== STATE =====
@@ -32,10 +29,10 @@ let hoveredAge = -1;
 document.addEventListener('DOMContentLoaded', async () => {
   try {
     const res = await fetch('./config.json');
-    if (!res.ok) throw new Error('无法加载 config.json');
+    if (!res.ok) throw new Error('Could not load config.json');
     config = await res.json();
   } catch (e) {
-    alert('无法加载配置文件，请确认 config.json 存在且格式正确。\n' + e.message);
+    alert('Failed to load config file. Make sure config.json exists and is valid JSON.\n' + e.message);
     return;
   }
 
@@ -52,23 +49,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ===== CANVAS SIZING =====
 function resizeCanvas() {
   const wrapper = canvas.parentElement;
-  canvas.width = wrapper.clientWidth;
-  canvas.height = 200;
+  canvas.width  = wrapper.clientWidth;
+  canvas.height = 280;
 }
 
-// ===== ORGANIC NOISE (layered sines) =====
+// ===== ORGANIC NOISE — wider amplitude for drama =====
 function computeNoise() {
   const total = config.lifeExpectancy + 1;
   noiseValues = [];
   for (let i = 0; i < total; i++) {
-    const n = 0.28
-      + 0.18 * Math.sin(i * 0.41  + 1.23)
-      + 0.13 * Math.sin(i * 0.17  + 2.71)
-      + 0.10 * Math.sin(i * 0.83  + 0.53)
-      + 0.07 * Math.sin(i * 1.57  + 3.14)
-      + 0.05 * Math.sin(i * 2.31  + 1.82)
-      + 0.03 * Math.sin(i * 3.71  + 0.97);
-    noiseValues.push(Math.max(0.08, Math.min(0.72, n)));
+    const n = 0.30
+      + 0.22 * Math.sin(i * 0.41  + 1.23)
+      + 0.16 * Math.sin(i * 0.17  + 2.71)
+      + 0.13 * Math.sin(i * 0.83  + 0.53)
+      + 0.09 * Math.sin(i * 1.57  + 3.14)
+      + 0.06 * Math.sin(i * 2.31  + 1.82)
+      + 0.04 * Math.sin(i * 3.71  + 0.97);
+    noiseValues.push(Math.max(0.04, Math.min(0.90, n)));
   }
 }
 
@@ -110,28 +107,26 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const currentAge = getCurrentAge();
-  const total = config.lifeExpectancy;
-  const slotW = canvas.width / (total + 1);
-  const barW = Math.max(2, slotW - Math.max(1, slotW * 0.18));
+  const total  = config.lifeExpectancy;
+  const slotW  = canvas.width / (total + 1);
+  const barW   = Math.max(2, slotW - Math.max(1, slotW * 0.18));
   const centerY = canvas.height / 2;
-  const maxTop = centerY - 8;   // max bar height above centre
-  const maxBot = centerY * 0.55; // mirror height below centre
+  const maxTop  = centerY - 6;    // ~134px of headroom above centre
 
-  // Build event map
   const eventMap = {};
   config.events.forEach(ev => { eventMap[ev.age] = ev; });
 
-  // Faint centre line
+  // Subtle centre line
   ctx.beginPath();
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
   ctx.lineWidth = 1;
   ctx.moveTo(0, centerY);
   ctx.lineTo(canvas.width, centerY);
   ctx.stroke();
 
-  // Draw bars
+  // ---- draw bars ----
   for (let age = 0; age <= total; age++) {
-    const x = age * slotW + (slotW - barW) / 2;
+    const x  = age * slotW + (slotW - barW) / 2;
     const ev = eventMap[age];
     const isPast    = age <= currentAge;
     const isHovered = age === hoveredAge;
@@ -139,75 +134,107 @@ function draw() {
     let topH, botH, color;
 
     if (ev) {
-      // Event bar: taller + pulsing glow
-      const ratio = 0.35 + (ev.importance / 5) * 0.65;
-      const pulse = animating ? 1 + 0.04 * Math.sin(time * 1.6 + age * 0.1) : 1;
+      // Event bar — taller, vivid, dramatic pulse
+      const ratio = 0.40 + (ev.importance / 5) * 0.60;
+      const pulse = animating ? 1 + 0.10 * Math.sin(time * 2.0 + age * 0.1) : 1;
       topH  = ratio * pulse * maxTop;
-      botH  = topH * 0.5;
+      botH  = topH * 0.55;
       color = categoryColor(ev.category);
     } else {
-      // Normal bar: organic noise + gentle wave animation
+      // Normal bar — wide noise range + aggressive wave
       const base = noiseValues[age];
-      const wave = animating ? 0.10 * Math.sin(time * 2.6 + age * 0.52) : 0;
+      const wave = animating ? 0.20 * Math.sin(time * 3.5 + age * 0.52) : 0;
       topH  = (base + wave) * maxTop;
-      botH  = topH * 0.58;
+      botH  = topH * 0.60;
       const t = isPast ? (age / Math.max(1, currentAge)) : 0;
-      color = lerpColor('#3b82f6', '#8b5cf6', t);
+      color = lerpColor('#22d3ee', '#a855f7', t);
     }
 
-    if (isHovered) { topH *= 1.13; botH *= 1.13; }
+    if (isHovered) { topH *= 1.35; botH *= 1.35; }
 
-    const alpha = isPast ? (ev ? 1.0 : 0.82) : 0.15;
+    const alpha = isPast ? (ev ? 1.0 : 0.85) : 0.12;
 
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = color;
 
     if (ev && isPast) {
+      // Triple-pass glow for maximum drama
+      // Pass 1 — wide outer halo
+      ctx.globalAlpha = alpha * 0.25;
+      ctx.fillStyle   = color;
       ctx.shadowColor = color;
-      ctx.shadowBlur  = 16;
+      ctx.shadowBlur  = 55;
+      roundedBar(ctx, x, centerY - topH, barW, topH, 3);
+      ctx.fill();
+
+      // Pass 2 — mid glow
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.shadowBlur  = 28;
+      roundedBar(ctx, x, centerY - topH, barW, topH, 3);
+      ctx.fill();
+
+      // Pass 3 — bright core
+      ctx.globalAlpha = alpha;
+      ctx.shadowBlur  = 10;
+      roundedBar(ctx, x, centerY - topH, barW, topH, 3);
+      ctx.fill();
+    } else {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle   = color;
+      ctx.shadowBlur  = 0;
+      roundedBar(ctx, x, centerY - topH, barW, topH, 3);
+      ctx.fill();
     }
 
-    // Top bar
-    roundedBar(ctx, x, centerY - topH, barW, topH, 2.5);
-    ctx.fill();
-
-    // Mirror bar (bottom), slightly dimmer
-    ctx.shadowBlur    = 0;
-    ctx.globalAlpha   = alpha * 0.42;
-    roundedBar(ctx, x, centerY, barW, botH, 2.5);
+    // Mirror (bottom), dimmer
+    ctx.shadowBlur  = 0;
+    ctx.globalAlpha = alpha * 0.35;
+    ctx.fillStyle   = color;
+    roundedBar(ctx, x, centerY, barW, botH, 3);
     ctx.fill();
 
     ctx.restore();
   }
 
-  // Dark overlay for the future region
+  // Future-region dark veil
   const playX = currentAge * slotW + slotW / 2;
-  const futureStart = Math.min(playX / canvas.width + 0.005, 1);
-  const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  grad.addColorStop(0,           'rgba(0,0,0,0)');
-  grad.addColorStop(futureStart, 'rgba(0,0,0,0)');
-  grad.addColorStop(1,           'rgba(0,0,0,0.35)');
-  ctx.fillStyle = grad;
+  const futureFrac = Math.min(playX / canvas.width + 0.005, 1);
+  const veil = ctx.createLinearGradient(0, 0, canvas.width, 0);
+  veil.addColorStop(0,           'rgba(0,0,0,0)');
+  veil.addColorStop(futureFrac,  'rgba(0,0,0,0)');
+  veil.addColorStop(1,           'rgba(0,0,0,0.58)');
+  ctx.fillStyle = veil;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Playhead — glowing vertical line
+  // Playhead — bright & glowing
   ctx.save();
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth   = 1.5;
+  ctx.lineWidth   = 2.5;
   ctx.shadowColor = '#ffffff';
-  ctx.shadowBlur  = 14;
+  ctx.shadowBlur  = 28;
   ctx.beginPath();
-  ctx.moveTo(playX, 6);
-  ctx.lineTo(playX, canvas.height - 6);
+  ctx.moveTo(playX, 5);
+  ctx.lineTo(playX, canvas.height - 5);
   ctx.stroke();
 
-  // Small dot handles at top/bottom of playhead
-  ctx.fillStyle = '#ffffff';
-  ctx.shadowBlur = 10;
+  // Second pass — cyan tint halo
+  ctx.strokeStyle = '#22d3ee';
+  ctx.lineWidth   = 6;
+  ctx.globalAlpha = 0.2;
+  ctx.shadowBlur  = 40;
+  ctx.shadowColor = '#22d3ee';
+  ctx.beginPath();
+  ctx.moveTo(playX, 5);
+  ctx.lineTo(playX, canvas.height - 5);
+  ctx.stroke();
+
+  // Dot handles
+  ctx.globalAlpha = 1;
+  ctx.fillStyle   = '#ffffff';
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur  = 16;
   [[playX, 10], [playX, canvas.height - 10]].forEach(([px, py]) => {
     ctx.beginPath();
-    ctx.arc(px, py, 3, 0, Math.PI * 2);
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
     ctx.fill();
   });
   ctx.restore();
@@ -226,7 +253,7 @@ function startLoop() {
 
 function stopLoop() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-  draw(); // one static frame
+  draw();
 }
 
 // ===== RENDER UI =====
@@ -235,7 +262,7 @@ function renderUI() {
   const pct = Math.min(100, (age / config.lifeExpectancy) * 100).toFixed(1);
 
   document.getElementById('user-name').textContent = config.name;
-  document.getElementById('user-age').textContent  = `${age} 岁`;
+  document.getElementById('user-age').textContent  = `${age} yrs`;
   document.getElementById('life-percent').textContent = `${pct}%`;
   document.getElementById('age-now').textContent   = age;
   document.getElementById('age-max').textContent   = config.lifeExpectancy;
@@ -252,7 +279,7 @@ function renderTimeLabels() {
   for (let age = 0; age <= config.lifeExpectancy; age += 10) {
     const span = document.createElement('span');
     span.textContent = age;
-    span.style.left = `${(age / config.lifeExpectancy) * 100}%`;
+    span.style.left  = `${(age / config.lifeExpectancy) * 100}%`;
     container.appendChild(span);
   }
 }
@@ -264,47 +291,48 @@ function renderEventsGrid() {
   const sorted = [...config.events].sort((a, b) => a.age - b.age);
 
   sorted.forEach(ev => {
-    const color = categoryColor(ev.category);
-    const label = categoryLabel(ev.category);
+    const color  = categoryColor(ev.category);
     const isPast = ev.age <= currentAge;
 
     const card = document.createElement('div');
     card.className = `event-card${isPast ? '' : ' future'}`;
     card.dataset.age = ev.age;
     card.style.setProperty('--event-color', color);
+    card.style.setProperty('--event-color-rgb', hexToRgb(color));
 
+    // Only show age label + description (no title, no category tag)
     card.innerHTML = `
       <div class="event-dot" style="background:${color}"></div>
-      <div class="event-age">${ev.age} 岁</div>
-      <div class="event-title">${ev.title}</div>
+      <div class="event-age">Age ${ev.age}</div>
       ${ev.description ? `<div class="event-desc">${ev.description}</div>` : ''}
-      <span class="event-tag" style="color:${color};border-color:${color}30;background:${color}12">${label}</span>
     `;
 
     card.addEventListener('mouseenter', () => { hoveredAge = ev.age; if (!animating) draw(); });
-    card.addEventListener('mouseleave', () => { hoveredAge = -1; if (!animating) draw(); });
+    card.addEventListener('mouseleave', () => { hoveredAge = -1;     if (!animating) draw(); });
 
     grid.appendChild(card);
   });
 }
 
+function hexToRgb(hex) {
+  const h = parseInt(hex.replace('#', ''), 16);
+  return `${(h >> 16) & 0xff}, ${(h >> 8) & 0xff}, ${h & 0xff}`;
+}
+
 // ===== EVENT BINDINGS =====
 function bindEvents() {
-  // Responsive canvas
   const ro = new ResizeObserver(() => { resizeCanvas(); draw(); });
   ro.observe(canvas.parentElement);
 
-  // Toggle animation
   document.getElementById('toggle-animation').addEventListener('click', () => {
     animating = !animating;
     const svg = document.getElementById('btn-icon');
     svg.innerHTML = animating
-      ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>'  // pause icon
-      : '<path d="M8 5v14l11-7z"/>';                       // play icon
+      ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>'
+      : '<path d="M8 5v14l11-7z"/>';
     animating ? startLoop() : stopLoop();
   });
 
-  // Waveform hover
   canvas.addEventListener('mousemove', onCanvasMove);
   canvas.addEventListener('mouseleave', () => {
     hoveredAge = -1;
@@ -315,11 +343,11 @@ function bindEvents() {
 }
 
 function onCanvasMove(e) {
-  const rect    = canvas.getBoundingClientRect();
-  const scaleX  = canvas.width / rect.width;
-  const mx      = (e.clientX - rect.left) * scaleX;
-  const slotW   = canvas.width / (config.lifeExpectancy + 1);
-  const age     = Math.max(0, Math.min(config.lifeExpectancy, Math.floor(mx / slotW)));
+  const rect   = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const mx     = (e.clientX - rect.left) * scaleX;
+  const slotW  = canvas.width / (config.lifeExpectancy + 1);
+  const age    = Math.max(0, Math.min(config.lifeExpectancy, Math.floor(mx / slotW)));
 
   if (age !== hoveredAge) {
     hoveredAge = age;
@@ -328,24 +356,19 @@ function onCanvasMove(e) {
   }
 
   const ev = config.events.find(x => x.age === age);
-  if (ev) {
-    showTooltip(e, rect, ev);
-  } else {
-    hideTooltip();
-  }
+  if (ev) showTooltip(e, rect, ev);
+  else    hideTooltip();
 }
 
 function showTooltip(e, wrapperRect, ev) {
   const tooltip = document.getElementById('tooltip');
-  document.getElementById('tooltip-age').textContent   = `${ev.age} 岁`;
+  document.getElementById('tooltip-age').textContent   = `AGE ${ev.age}`;
   document.getElementById('tooltip-title').textContent = ev.title;
   document.getElementById('tooltip-desc').textContent  = ev.description || '';
   tooltip.classList.remove('hidden');
 
-  // Position: follow mouse X, keep near top
   let relX = e.clientX - wrapperRect.left;
-  // Clamp so tooltip doesn't clip edges (use ~90px half-width estimate)
-  relX = Math.max(90, Math.min(relX, wrapperRect.width - 90));
+  relX = Math.max(100, Math.min(relX, wrapperRect.width - 100));
   tooltip.style.left = relX + 'px';
 }
 

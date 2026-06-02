@@ -1,0 +1,57 @@
+{
+  "name": "你的名字",
+  "birthYear": 2000,
+  "lifeExpectancy": 90,
+  "currentAge": null,
+  "events": [
+    {
+      "age": 0,
+      "title": "诞生",
+      "category": "milestone",
+      "importance": 5,
+      "description": "来到这个美好的世界"
+    },
+    {
+      "age": 4,
+      "title": "学会弹钢琴",
+      "category": "skill",
+      "importance": 3,
+      "description": "开始了音乐之旅"
+    },
+    {
+      "age": 6,
+      "title": "小学入学",
+      "category": "education",
+      "importance": 3,
+      "description": "第一次踏入校园的大门"
+    },
+    {
+      "age": 12,
+      "title": "初中入学",
+      "category": "education",
+      "importance": 2,
+      "description": "开始了新的学习阶段"
+    },
+    {
+      "age": 15,
+      "title": "高中入学",
+      "category": "education",
+      "importance": 2,
+      "description": "向着梦想继续前进"
+    },
+    {
+      "age": 18,
+      "title": "成人礼",
+      "category": "milestone",
+      "importance": 5,
+      "description": "正式踏入成人的世界"
+    },
+    {
+      "age": 22,
+      "title": "大学毕业",
+      "category": "education",
+      "importance": 4,
+      "description": "完成学业，开启新旅程"
+    }
+  ]
+}
